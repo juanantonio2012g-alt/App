@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>nTherm - Complete Interactive Sales Simulator</title>
+    <style>
+        :root {
+            --bg: #f4f6f9;
+            --panel: #ffffff;
+            --text: #1e293b;
+            --primary: #0f766e;
+            --accent: #f59e0b;
+            --danger: #ef4444;
+            --success: #10b981;
+            --border: #e2e8f0;
+            --shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+            --radius: 16px;
+            --transition: 0.2s ease;
+        }
+        .dark {
+            --bg: #0f172a;
+            --panel: #1e293b;
+            --text: #e2e8f0;
+            --border: #334155;
+            --shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            transition: background 0.3s, color 0.3s;
+        }
+        header {
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        header h1 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), #14b8a6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .header-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        button {
+            cursor: pointer;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+        }
+        .btn-primary:hover {
+            background: #0d9488;
+        }
+        .btn-accent {
+            background: var(--accent);
+            color: #1e293b;
+        }
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--border);
+            color: var(--text);
+        }
+        .btn-danger {
+            background: var(--danger);
+            color: #fff;
+        }
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 0.8rem;
+        }
+        .state-badge {
+            background: var(--accent);
+            color: #1e293b;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+        main {
+            flex: 1;
+            display: flex;
+            gap: 24px;
+            padding: 24px;
+            max-width: 1500px;
+            margin: 0 auto;
+            width: 100%;
+            flex-wrap: wrap;
+        }
+        .simulator {
+            flex: 2;
+            min-width: 360px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .panel {
+            background: var(--panel);
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+        .chat-window {
+            flex: 1;
+            min-height: 420px;
+            max-height: 520px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding-right: 8px;
+        }
+        .message {
+            max-width: 85%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            line-height: 1.5;
+            animation: fadeIn 0.3s ease;
+        }
+        .message.agent {
+            background: #e0f2fe;
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+            color: #0c4a6e;
+        }
+        .message.customer {
+            background: #f1f5f9;
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+            color: #334155;
+        }
+        .message.system {
+            background: #fef9c3;
+            align-self: center;
+            border-radius: 12px;
+            font-style: italic;
+            color: #854d0e;
+            text-align: center;
+            font-size: 0.85rem;
+        }
+        .dark .message.agent {
+            background: #164e63;
+            color: #cffafe;
+        }
+        .dark .message.customer {
+            background: #334155;
+            color: #e2e8f0;
+        }
+        .dark .message.system {
+            background: #713f12;
+            color: #fef9c3;
+        }
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .choices {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .progress-bar {
+            height: 6px;
+            background: var(--border);
+            border-radius: 10px;
+            margin: 8px 0;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            border-radius: 10px;
+            transition: width 0.4s ease;
+        }
+        .sidebar {
+            flex: 1;
+            min-width: 300px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .tab-nav {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 8px;
+            font-size: 0.75rem;
+            background: var(--border);
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            min-width: 60px;
+        }
+        .tab-btn.active {
+            background: var(--primary);
+            color: #fff;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .flashcard {
+            perspective: 600px;
+            height: 140px;
+            cursor: pointer;
+            margin-bottom: 8px;
+        }
+        .flashcard-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.5s;
+            transform-style: preserve-3d;
+        }
+        .flashcard.flipped .flashcard-inner {
+            transform: rotateY(180deg);
+        }
+        .flashcard-front,
+        .flashcard-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: var(--radius);
+            padding: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+        .flashcard-front {
+            background: var(--primary);
+            color: #fff;
+        }
+        .flashcard-back {
+            background: var(--accent);
+            color: #1e293b;
+            transform: rotateY(180deg);
+        }
+        .quiz-option {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            margin: 4px 0;
+            background: var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: left;
+            transition: var(--transition);
+        }
+        .quiz-option:hover {
+            background: #cbd5e1;
+        }
+        .quiz-option.correct {
+            background: var(--success);
+            color: #fff;
+        }
+        .quiz-option.wrong {
+            background: var(--danger);
+            color: #fff;
+        }
+        .info-table {
+            width: 100%;
+            font-size: 0.75rem;
+            border-collapse: collapse;
+        }
+        .info-table td,
+        .info-table th {
+            padding: 6px 4px;
+            border-bottom: 1px solid var(--border);
+            text-align: left;
+        }
+        @media (max-width: 768px) {
+            main {
+                flex-direction: column;
+                padding: 12px;
+            }
+            .simulator,
+            .sidebar {
+                min-width: 100%;
+            }
+            .chat-window {
+                max-height: 280px;
+            }
+        }
+    </style>
+</head>
+<body class="dark">
+    <header>
+        <h1>🧠 nTherm - Complete Sales Simulator</h1>
+        <div class="header-actions">
+            <span class="state-badge" id="stateBadge">📍 PA</span>
+            <button class="btn-outline btn-sm" onclick="toggleState()">🔄 Switch State (PA/OH)</button>
+            <button class="btn-outline btn-sm" onclick="toggleDark()">🌓 Dark/Light</button>
+            <button class="btn-accent btn-sm" onclick="resetSim()">🔄 Reset</button>
+            <button class="btn-primary btn-sm" onclick="startCall()">▶️ New Call</button>
+        </div>
+    </header>
+
+    <main>
+        <!-- Simulator -->
+        <div class="simulator">
+            <div class="panel" style="display:flex; justify-content:space-between; align-items:center;">
+                <strong>📞 Call Simulator</strong>
+                <span id="stepIndicator" style="font-size:0.85rem;">Step: 0/14</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%;"></div></div>
+            <div class="panel chat-window" id="chatWindow">
+                <div class="message system">🎯 Press "New Call" to start the full interactive training.<br>Current state: <strong>PA</strong>. Use "Switch State" to toggle between PA and OH.</div>
+            </div>
+            <div class="panel" id="choicesPanel">
+                <div class="choices" id="choicesContainer"></div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="panel">
+                <div class="tab-nav">
+                    <div class="tab-btn active" data-tab="tab-flashcards">🃏 Cards</div>
+                    <div class="tab-btn" data-tab="tab-quiz">❓ QC Quiz</div>
+                    <div class="tab-btn" data-tab="tab-rates-pa">📊 PA Rates</div>
+                    <div class="tab-btn" data-tab="tab-rates-oh">📊 OH Info</div>
+                    <div class="tab-btn" data-tab="tab-objections">🛡️ Obj.</div>
+                </div>
+                <div class="tab-content active" id="tab-flashcards">
+                    <div class="flashcard" id="fc1" onclick="flipCard('fc1')">
+                        <div class="flashcard-inner"><div class="flashcard-front">Control Formula?</div><div class="flashcard-back">1. Give Order<br>2. Acknowledge<br>3. Rebuttal<br>4. Re-issue Order</div></div>
+                    </div>
+                    <div class="flashcard" id="fc2" onclick="flipCard('fc2')">
+                        <div class="flashcard-inner"><div class="flashcard-front">Objection #1 "Not interested"</div><div class="flashcard-back">Validate → "It's about your existing account" → 30-40% more → Probe question</div></div>
+                    </div>
+                    <div class="flashcard" id="fc3" onclick="flipCard('fc3')">
+                        <div class="flashcard-inner"><div class="flashcard-front">RS-F vs RS-D vs GS</div><div class="flashcard-back">GS: Commercial → Qualifies<br>RS-D: Has supplier → Qualifies<br>RS-F: No supplier → Ask gov assistance</div></div>
+                    </div>
+                    <div class="flashcard" id="fc4" onclick="flipCard('fc4')">
+                        <div class="flashcard-inner"><div class="flashcard-front">Bill Rescue 5 Levels</div><div class="flashcard-back">1. Old paper bill<br>2. Online<br>3. Pull (PA only)<br>4. Call utility<br>5. Callback</div></div>
+                    </div>
+                </div>
+                <div class="tab-content" id="tab-quiz">
+                    <p><strong>QC #1:</strong> What must you verify?</p>
+                    <div id="qz1"><button class="quiz-option" onclick="checkQuiz('qz1',this,false)">Only name</button><button class="quiz-option" onclick="checkQuiz('qz1',this,true)">Addresses and name</button><button class="quiz-option" onclick="checkQuiz('qz1',this,false)">Only address</button></div>
+                    <p><strong>QC #2:</strong> What does customer understand?</p>
+                    <div id="qz2"><button class="quiz-option" onclick="checkQuiz('qz2',this,true)">Variable rate + $50 Rewards</button><button class="quiz-option" onclick="checkQuiz('qz2',this,false)">Fixed rate 12 months</button></div>
+                    <p><strong>QC #3:</strong> Therm is...</p>
+                    <div id="qz3"><button class="quiz-option" onclick="checkQuiz('qz3',this,false)">The utility</button><button class="quiz-option" onclick="checkQuiz('qz3',this,true)">State certified supplier, not utility</button></div>
+                    <p><strong>QC #6:</strong> Budget Billing in PA for Electric?</p>
+                    <div id="qz4"><button class="quiz-option" onclick="checkQuiz('qz4',this,false)">Continues</button><button class="quiz-option" onclick="checkQuiz('qz4',this,true)">Does NOT continue</button></div>
+                </div>
+                <div class="tab-content" id="tab-rates-pa">
+                    <table class="info-table"><tr><th>Utility</th><th>RESI</th><th>COMM</th></tr>
+                        <tr><td>PP&L</td><td>.1229</td><td>.1189</td></tr>
+                        <tr><td>PECO Elec</td><td>.1099</td><td>.1099</td></tr>
+                        <tr><td>PECO Gas</td><td>.599</td><td>.599</td></tr>
+                        <tr><td>UGI Gas</td><td>$6.89/CCF</td><td>$6.89/MCF</td></tr>
+                        <tr><td>West Penn</td><td>.1099</td><td>.1099</td></tr>
+                        <tr><td>Met-Ed</td><td>.1299</td><td>.1219</td></tr>
+                        <tr><td>Penelec</td><td>.1201</td><td>.1201</td></tr>
+                        <tr><td>Duquesne</td><td>.1347</td><td>.1091</td></tr>
+                        <tr><td>Columbia Gas</td><td>.3855</td><td>.3855</td></tr></table>
+                </div>
+                <div class="tab-content" id="tab-rates-oh">
+                    <p><strong>OH Utilities & Account Formats:</strong></p>
+                    <table class="info-table"><tr><th>Utility</th><th>Format</th></tr>
+                        <tr><td>Columbia Gas OH</td><td>15 digits (1.. or 2..)</td></tr>
+                        <tr><td>Enbridge/DEO</td><td>13 digits (include O)</td></tr>
+                        <tr><td>AEP</td><td>17 digits (0004.. / 0014..)</td></tr>
+                        <tr><td>Duke Energy</td><td>22 digits Choice ID (Z)</td></tr></table>
+                    <p style="margin-top:8px;"><strong>OH Rules:</strong><br>• Budget Billing Gas: CONTINUES (COH, Enbridge)<br>• Budget Billing Electric: DOES NOT CONTINUE<br>• Grace: 7 days utility confirmation<br>• Service start: next meter reading (both)</p>
+                </div>
+                <div class="tab-content" id="tab-objections">
+                    <p><strong>Quick Objection Guide:</strong></p>
+                    <div style="max-height:300px;overflow-y:auto;font-size:0.75rem;">
+                        <p>1. Not interested → Bill + 30-40% + probe</p>
+                        <p>2. No time → 2 min + urgency + callback</p>
+                        <p>3. Send writing → Bill first; mail with cancel guarantee</p>
+                        <p>4. Burned before → Listen; we're direct, no fees</p>
+                        <p>5. Not leaving utility → PPL stays; only supply changes</p>
+                        <p>6. Already have supplier → Choice program; rates changed</p>
+                        <p>7. In contract → Can switch; we match/beat; no fees</p>
+                        <p>8. Cancel fee → Likely expired; if rare, we remove</p>
+                        <p>9. Variable rate? → Competitive monthly; keep you happy</p>
+                        <p>10. Rebate? → 20% avg supply after 12 months</p>
+                        <p>11. Fixed rate → Fixed doesn't guarantee savings</p>
+                        <p>12. Not authorized → Just securing rate; reversible</p>
+                        <p>13. Bad reviews → <1% resolved; 30-day grace</p>
+                        <p>14. Broker → Broker adds cost; we're direct supplier</p>
+                        <p>15. Deregulation → Utility profits delivery; state approved suppliers</p>
+                        <p>16. Must let go → PUC/elderly → DNC / disregard</p>
+                        <p>17. Golden Rule → "Let me ask my supervisor"</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // ==================== GLOBAL STATE ====================
+        let currentState = 'PA'; // 'PA' or 'OH'
+        const sim = {
+            step: 0,
+            totalSteps: 14,
+            customerHasBill: null,
+            rateClass: null,
+            isResidential: null,
+            hasGovAssistance: null,
+            qcAnswers: [],
+            currentObjection: null,
+            rebuttalAttempts: 0,
+            gatekeeperResolved: false,
+        };
+
+        const chatWindow = document.getElementById('chatWindow');
+        const choicesContainer = document.getElementById('choicesContainer');
+        const progressFill = document.getElementById('progressFill');
+        const stepIndicator = document.getElementById('stepIndicator');
+        const stateBadge = document.getElementById('stateBadge');
+
+        function updateProgress() {
+            const pct = Math.round((sim.step / sim.totalSteps) * 100);
+            progressFill.style.width = pct + '%';
+            stepIndicator.textContent = `Step: ${sim.step}/${sim.totalSteps}`;
+        }
+
+        function addMessage(text, type = 'agent') {
+            const msg = document.createElement('div');
+            msg.className = `message ${type}`;
+            msg.textContent = text;
+            chatWindow.appendChild(msg);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        function setChoices(choices) {
+            choicesContainer.innerHTML = '';
+            choices.forEach(ch => {
+                const btn = document.createElement('button');
+                btn.className = ch.style || 'btn-outline';
+                btn.textContent = ch.label;
+                btn.addEventListener('click', ch.action);
+                choicesContainer.appendChild(btn);
+            });
+        }
+
+        function advanceStep() { sim.step++;
+            updateProgress(); }
+
+        function toggleState() {
+            currentState = currentState === 'PA' ? 'OH' : 'PA';
+            stateBadge.textContent = '📍 ' + currentState;
+            addMessage(`📍 State switched to: ${currentState}. Rules updated.`, 'system');
+        }
+
+        function getUtilityName() { return currentState === 'PA' ? 'PPL' : 'your utility'; }
+
+        function getBudgetBillingRule() {
+            if (currentState === 'PA') return { gasContinues: ['Columbia Gas of PA', 'UGI', 'PECO'],
+                electricContinues: false };
+            return { gasContinues: ['Columbia Gas of Ohio', 'Enbridge/DEO'], electricContinues: false };
+        }
+
+        // ==================== CALL FLOW ====================
+        function startCall() {
+            resetSim(true);
+            addMessage(`📞 Outgoing call starting... (State: ${currentState})`, 'system');
+            setTimeout(() => {
+                addMessage(`Hello, this is Therm calling about your ${getUtilityName()} account. We're showing the account may be able to receive a new rate every month with Therm as your new supplier.`, 'agent');
+                advanceStep();
+                gatekeeperCheck();
+            }, 600);
+        }
+
+        function gatekeeperCheck() {
+            setTimeout(() => {
+                addMessage("Before we continue — am I speaking with the account holder or someone authorized on the account?", 'agent');
+                setChoices([
+                    { label: '✅ Yes, I am the account holder', style: 'btn-primary', action: () => { sim.gatekeeperResolved = true;
+                            addMessage('Yes, that\'s me.', 'customer');
+                            askForBill(); } },
+                    { label: '👤 No, the account holder is someone else', style: 'btn-outline', action: () => handleGatekeeper() }
+                ]);
+            }, 400);
+        }
+
+        function handleGatekeeper() {
+            addMessage('My spouse/family member handles the bill.', 'customer');
+            setTimeout(() => {
+                addMessage("Ok then, I'll hold while you let them know I'm on the line.", 'agent');
+                setChoices([
+                    { label: '✅ They\'re coming to the phone', style: 'btn-primary', action: () => { sim.gatekeeperResolved = true;
+                            addMessage('Hello, this is the account holder.', 'customer');
+                            askForBill(); } },
+                    { label: '❌ They\'re not available', style: 'btn-outline', action: () => {
+                            addMessage("Ok, you can likely help me as well... I just need you to grab a copy of the bill and I'll hold while you do that.", 'agent');
+                            setChoices([
+                                { label: '✅ Okay, I\'ll get the bill', style: 'btn-primary', action: () => { sim.gatekeeperResolved = true;
+                                        navigateBill(); } },
+                                { label: '❌ I can\'t help with this', style: 'btn-outline', action: () => {
+                                        addMessage("Ok, I've been trying to get ahold of someone. What's another number to reach them on so you don't get this call again?", 'agent');
+                                        setChoices([
+                                            { label: '📞 Give alternate number', style: 'btn-primary', action: () => { addMessage('Try 555-1234.',
+                                                    'customer');
+                                                    addMessage('Got it, thank you.',
+                                                        'agent');
+                                                    endCall(false); } },
+                                            { label: '❌ No alternate number', style: 'btn-outline', action: () => {
+                                                    addMessage("Ok, I'm going to leave my name and number. Please have them call me back. This is (Name) from Therm at 888-219-2749.", 'agent');
+                                                    endCall(false); } }
+                                        ]); } }
+                            ]); } }
+                ]);
+            }, 500);
+        }
+
+        function askForBill() {
+            setTimeout(() => {
+                addMessage("There has been information printed on the bill. Grab a copy and I can hold if you need a moment to locate it.", 'agent');
+                setChoices([
+                    { label: '✅ Yes, I have the bill', style: 'btn-primary', action: () => navigateBill() },
+                    { label: '❌ I don\'t have the bill', style: 'btn-danger', action: () => handleNoBill() },
+                    { label: '🤔 I\'m not interested (Obj #1)', style: 'btn-outline', action: () => triggerObjection(1) },
+                    { label: '⏰ I don\'t have time (Obj #2)', style: 'btn-outline', action: () => triggerObjection(2) }
+                ]);
+            }, 400);
+        }
+
+        function navigateBill() { sim.customerHasBill = true;
+            advanceStep();
+            addMessage('Yes, I have the bill right here.', 'customer');
+            setTimeout(() => { addMessage("On the top left side of Page 1 you will see the Account Name and the Service address. Let me know when you see that.",
+                    'agent');
+                setChoices([{ label: '✅ I see it', style: 'btn-primary', action: () => shopForElectricity() }]); }, 500); }
+
+        function shopForElectricity() { advanceStep();
+            addMessage('Okay, I see it.', 'customer');
+            setTimeout(() => { addMessage("About two inches down you will see the words 'Shop for Electricity'. Do you see that?",
+                    'agent');
+                setChoices([{ label: '✅ Yes, I see it', style: 'btn-primary', action: () => askRate() }]); }, 500); }
+
+        function askRate() { advanceStep();
+            addMessage('Yes, it\'s there.', 'customer');
+            setTimeout(() => { addMessage("Just below that, you will see the word 'Rate'. Read to me what it says right after the word 'Rate'.", 'agent');
+                setChoices([{ label: '📋 RS-1F (Residential, no supplier)', style: 'btn-outline', action: () => handleRate('RS-F') }, { label: '📋 RS-2D (Residential, has supplier)',
+                        style: 'btn-outline', action: () => handleRate('RS-D') }, { label: '📋 GS-1 (Commercial)',
+                        style: 'btn-outline', action: () => handleRate('GS') }]); }, 500); }
+
+        function handleRate(rate) { sim.rateClass = rate;
+            advanceStep();
+            addMessage(`It says ${rate}.`, 'customer');
+            if (rate === 'GS') { sim.isResidential = false;
+                addMessage('Commercial. Automatically qualifies.', 'system');
+                presentOffer(); } else if (rate === 'RS-D') { sim.isResidential = true;
+                sim.hasGovAssistance = false;
+                addMessage('Residential with supplier. Automatically qualifies — no need to ask about government assistance.',
+                    'system');
+                presentOffer(); } else if (rate === 'RS-F') { sim.isResidential = true;
+                setTimeout(() => { addMessage('Are you currently receiving any government assistance on your bill?', 'agent');
+                    setChoices([{ label: '✅ No, none', style: 'btn-primary', action: () => { sim.hasGovAssistance = false;
+                                addMessage('No, I\'m not receiving assistance.', 'customer');
+                                addMessage('Good, so you do qualify.', 'system');
+                                advanceStep();
+                                presentOffer(); } }, { label: '❌ Yes, I receive assistance (CAP, LIHEAP...)',
+                            style: 'btn-danger', action: () => { sim.hasGovAssistance = true;
+                                addMessage('Yes, I get LIHEAP.', 'customer');
+                                addMessage(
+                                    'Thank you. At this time you do not qualify for the program.',
+                                'agent');
+                                addMessage('🚫 Customer DOES NOT QUALIFY. End of call.', 'system');
+                                setChoices([{ label: '🔄 Restart', style: 'btn-primary', action: () => startCall() }]); } }]); },
+                    500); } }
+
+        function presentOffer() { advanceStep();
+            setTimeout(() => { addMessage("Good, so you do qualify. With your next applicable meter reading you can now receive a new variable rate and also $50 in Reward Dollars every month, plus a 20% rebate after 12 months of service.", 'agent');
+                setChoices([{ label: '✅ Continue to QC', style: 'btn-primary', action: () => startQC() }, { label: '🤔 I have questions (See objections)',
+                        style: 'btn-outline', action: () => showObjectionMenu() }]); }, 500); }
+
+        function startQC() { advanceStep();
+            sim.qcAnswers = [];
+            addMessage('Now I\'m going to go through a few verification questions.', 'system');
+            qcQuestion(1); }
+
+        function qcQuestion(num) {
+            const questions = {
+                1: { agent: "I'm showing the service address as ___. I'm showing the mailing address as ___. Lastly, I'm showing the name on the bill as ___. Is that correct?" },
+                2: { agent: "You understand you are going to receive a new variable rate with Therm as your new supplier. Additionally, you understand that you will receive $50 in Reward Dollars every month, correct?" },
+                3: { agent: "You understand that Therm is not your utility company but is a state certified supplier, correct?" },
+                4: { agent: "You are the person or one of the people authorized to enroll the account with Therm, correct?" },
+                5: { agent: "Are any of your accounts tax exempt?" },
+                6: { agent: "Do you pay the exact same amount on your bill every month and are on Budget Billing?" }
+            };
+            if (num > 6) { finishQC(); return; }
+            const q = questions[num];
+            setTimeout(() => { addMessage(q.agent, 'agent');
+                setChoices([{ label: '✅ Yes / Correct', style: 'btn-primary', action: () => { sim.qcAnswers.push(true);
+                            addMessage('Yes, correct.', 'customer');
+                            advanceStep();
+                            qcQuestion(num + 1); } }, { label: '❌ No / Incorrect', style: 'btn-danger',
+                        action: () => { sim.qcAnswers.push(false);
+                            addMessage('No, that\'s not correct.', 'customer');
+                            addMessage('⚠️ The deal will not be payable if a QC fails. Verify the information.',
+                                'system');
+                            setChoices([{ label: '🔄 Try again', style: 'btn-primary', action: () => qcQuestion(
+                                    num) }, { label: '🚫 End call', style: 'btn-danger',
+                                action: () => endCall(false) }]); } }]); }, 400); }
+
+        function finishQC() { advanceStep();
+            addMessage('✅ QC completed. All positive responses.', 'system');
+            setTimeout(() => { const gracePeriod = currentState === 'PA' ?
+                        '3 days from TPV completion for electric, 7 days for gas' :
+                        '7 calendar days from utility confirmation notice';
+                addMessage("You will receive everything I covered in the mail within the next couple days. You'll have at least 30 days before we appear on the bill. If you're not completely satisfied, call us back and cancel. I just doubt you'll do that because you're definitely going to be impressed.",
+                    'agent');
+                setTimeout(() => { addMessage("Lastly, there is a recording that will give you a confirmation number. It takes about a minute or two. I'll press the buttons, you don't have to do anything. Okay?", 'agent');
+                    setChoices([{ label: '✅ Continue to TPV', style: 'btn-primary', action: () => { addMessage('Okay.',
+                                    'customer');
+                                addMessage('(Simulating TPV...) Confirmation number: #CONF-8429',
+                                    'system');
+                                addMessage('Did you get that confirmation number?', 'agent');
+                                setChoices([{ label: '✅ Yes, I got it',
+                                    style: 'btn-primary', action: () => endCall(true) }]);
+                                advanceStep(); } }]); }, 600); }, 500); }
+
+        function endCall(success) { if (success) addMessage('🎉 Successful sale! Call completed correctly.', 'system');
+            setChoices([{ label: '🔄 New call', style: 'btn-primary', action: () => startCall() }]);
+            updateProgress(); }
+
+        // ==================== BILL RESCUE (5 LEVELS) ====================
+        function handleNoBill() { sim.customerHasBill = false;
+            addMessage("I don't have the bill handy.", 'customer');
+            setTimeout(() => { addMessage("It doesn't have to be the most recent bill. The rate class is printed on every bill. I can hold if you need a moment to locate one.", 'agent');
+                setChoices([{ label: '✅ Found an old bill (Level 1)', style: 'btn-primary', action: () => navigateBill() },
+                    { label: '💻 I\'ll look online (Level 2)', style: 'btn-outline', action: () => { addMessage("It's really easy to pull it up online. I'll hold while you log in.",
+                                'agent');
+                            setChoices([{ label: '✅ Got it online', style: 'btn-primary', action: () => navigateBill() },
+                                { label: '❌ Can\'t access online', style: 'btn-outline', action: () => handlePull() }
+                            ]); } }, { label: '📋 No paper or online (Level 3/4/5)', style: 'btn-outline',
+                        action: () => handlePull() }]); }, 500); }
+
+        function handlePull() {
+            if (currentState === 'PA') {
+                addMessage("Tome un lapicero... Good, so you do qualify. (Pull request - PA only)", 'agent');
+                addMessage('📋 Pull information sent. Proceeding with offer.', 'system');
+                presentOffer();
+            } else {
+                addMessage("Grab a pen or something to write with. I'm going to go over the information with you and get you right back to your day.", 'agent');
+                setTimeout(() => {
+                    addMessage("There's a specific department at your utility that can give you your account number. Write that down. It will only take a moment to connect you. One moment while I connect you.", 'agent');
+                    setChoices([
+                        { label: '✅ Connected to utility', style: 'btn-primary', action: () => { addMessage('Got the account number from utility.', 'customer');
+                                navigateBill(); } },
+                        { label: '❌ Utility call failed', style: 'btn-outline', action: () => {
+                                addMessage("I'll give you a callback myself that way you don't get any more calls. I'll call you back at (suggest time). Just have a copy of the bill.", 'agent');
+                                endCall(false); } }
+                    ]);
+                }, 500);
+            }
+        }
+
+        // ==================== OBJECTIONS (1-17 FULL) ====================
+        function triggerObjection(num) { sim.currentObjection = num;
+            sim.rebuttalAttempts = 0;
+            const objections = { 1: "I'm not interested.", 2: "I don't have time for this.", 3: "Send me something in writing.",
+                4: "I've been burned before.", 5: "I'm not leaving my utility.", 6: "I already have a supplier.",
+                7: "I'm in a contract.", 8: "I have a cancel fee.", 9: "How does your variable rate work?",
+                10: "How does your rebate work?", 11: "I want a fixed rate.",
+                12: "I don't think I'm authorized to switch.", 13: "You have bad reviews.", 14: "I have a broker.",
+                15: "Why can I choose a supplier?", 16: "I work for the utility/media.", 17: "Golden Rule situation." };
+            addMessage(objections[num] || 'Customer objection.', 'customer');
+            handleRebuttal(num, 1); }
+
+        function handleRebuttal(objNum, attempt) {
+            sim.rebuttalAttempts = attempt;
+            const rebuttals = {
+                1: ["I completely understand. It sounds like you're getting a lot of calls from telemarketers. This call is actually in regards to an existing account you already have. There has been information printed on the bill for months. I just need you to locate a copy of the bill and it will make a lot more sense.",
+                    "Yes and I hear you, the account is most likely paying a higher rate — many customers are paying 30 to 40% more. The messages on your bill are directly from your utility. Just grab any one of the bills and I can show you.",
+                    "I understand exactly what you're saying, however this call is regarding a bill you receive every single month. Have you had a chance to review the information on the bill, or what is the true reason you are saying you don't have interest?"
+                ],
+                2: ["I understand, I know you weren't expecting our call today. This will only take 2 minutes. I just need you to locate a copy of the bill and I'll get you right back to your day.",
+                    "I do understand and I'm sorry if I caught you at a bad time. The only urgency is that you have an upcoming meter reading and you could see an increase on your next bill. Let me know when you have any one of the bills.",
+                    "Ok, so you don't keep receiving calls about this, I'll give you a callback myself. Does an hour or so sound good?"
+                ],
+                3: ["Yes of course, there is actually information printed on your bill that will make everything make more sense. Grab a copy of your bill and I will show you where it's written.",
+                    "That's totally fine. Information will be sent to you in writing in the next few business days. If you have any questions you could give us a call. But I can almost guarantee you're not going to want to."
+                ],
+                4: ["I am so sorry to hear that... do you mind telling me a little about what happened? (Listen)",
+                    "That's unacceptable, some of my clients have told me similar stories. It sounds like you may have gone through a marketing company or a broker. We operate differently — we're one of the direct state certified suppliers and don't have long term contracts with cancellation fees. We earn your business every month."
+                ],
+                5: ["I completely understand, I wouldn't want to switch from my utility either. That's not why we are calling. The account may be able to receive a new rate with nTherm. I just need you to grab a copy of the bill.",
+                    "I totally get it. You will still receive the same bill from your utility and pay the same way. You will just be receiving the new rate and rebate on the supply portion. Your utility will still deliver the energy and send you the bill."
+                ],
+                6: ["I completely understand, that's one of the reasons we're calling! You are already a participant in the state's choice program. Since you last chose a supplier, rates have changed. I just need you to grab a copy of the bill.",
+                    "This means you are already participating in the choice program. Since you last chose the supplier, rates have changed. The account is most likely paying a much higher rate. So the account is eligible for a new rate and 20% rebate with Therm."
+                ],
+                7: ["Absolutely. That's one of the reasons we're calling. All suppliers have contracts, but you do have the option to take advantage of new rates when market prices change. I can show you the message on the bill.",
+                    "I totally understand. All suppliers have contracts, but you do usually have the option to take advantage of new rates and better offers. As of the next meter reading you will receive the new rate and rebate with Therm. If you come across a better rate, give us a call. If we can't meet or beat it, we'll tell you to take it and there are no fees."
+                ],
+                8: ["I hear you; many suppliers have cancellation fees. Often what we find is customers are no longer subject to a cancel fee and the rate they are paying is 30-40% more. I just need you to grab a copy of the bill.",
+                    "I hear you, often what we find is customers are no longer subject to any fees. I switch customers from one supplier to another every day and usually never have a problem. If you do happen to be one of the rare customers that does have a fee, you would just give us a call and we would remove the new rate and rebate."
+                ],
+                9: ["Great question. Every month we take into consideration what the utility's default rate changes to and all the other suppliers in the program before we come up with our price. Our goal is to keep you as a customer by keeping you happy with our rates.",
+                    "We don't go through all of this to earn your business just to have you cancel after a month or two. Our goal is to keep your business for the life of your account."
+                ],
+                10: ["Good question. You will receive a rebate check back for 20% of your average month's supply charge after 12 months of service with us. This is an additional thank you for remaining a customer.",
+                    "Exactly — 20% back after 12 months. It's our way of saying thank you for staying with us."
+                ],
+                11: ["I hear where you're coming from. A fixed rate doesn't guarantee you're going to pay less, it only guarantees you a rate. The market fluctuates and when rates come down you could be paying more.",
+                    "What we do is every month we take into consideration what the utility's rate changes to along with all the other suppliers before we come up with our price. This is what allows us to earn your business each and every month."
+                ],
+                12: ["All you'd be doing today is accepting the responsibility to secure a new rate by enrolling with Therm. If for any reason they wanted to go back, you can call me or the utility and we can take it off the bill, ok?",
+                    "You are the person or one of the people authorized to enroll this account with Therm, correct?"
+                ],
+                13: ["I completely understand, we do have some complaints. When you look into them, they've all been resolved. We service hundreds of thousands of customers so that doesn't even factor into 1% of our clientele.",
+                    "You will receive everything I covered with you in the mail within the next couple days. You'll have at least 30 days before we would appear on the bill. If you're not completely satisfied, call us back and cancel. I just doubt you'll do that."
+                ],
+                14: ["I totally understand, that's one of the reasons I'm reaching out. You are already participating in the state's choice program. A broker is a fourth party, not a direct state certified supplier. They add extra costs on top of the direct supplier's rate.",
+                    "The program's entire purpose is to give you better control over your monthly pricing, not for you to pay more than you need to."
+                ],
+                15: ["Due to deregulation in your state, the rules changed for utilities. They only profit from the delivery portion of the bill, so there's no incentive for them to shop around. The state approved a few certified suppliers for you to choose from.",
+                    "You will still get the same bill and pay it the same way. We're not in competition with the utility. Grab a copy of your bill and it will make a lot more sense."
+                ],
+                16: [null, "Ok, I am sure you already know about the Choice Program. I'll put you on our Do Not Call list. Do you have any additional phone numbers? Ok, have a great day."],
+                17: ["I'm not 100% sure and I don't want to give you the wrong answer. Let me get my supervisor. Just a moment please.",
+                    null]
+            };
+
+            const list = rebuttals[objNum] || ["I understand your concern. Let me show you the information on your bill."];
+            const idx = Math.min(attempt - 1, list.length - 1);
+            const msg = list[idx];
+
+            setTimeout(() => {
+                if (msg === null && objNum === 16) {
+                    addMessage("Ok, I'll put you on our Do Not Call list. Have a great day.", 'agent');
+                    addMessage('🚫 Call ended (DNC).', 'system');
+                    endCall(false);
+                    return;
+                }
+                if (msg === null && objNum === 17) {
+                    addMessage("I'm not 100% sure — let me get my supervisor. Just a moment please.", 'agent');
+                    addMessage('🟡 Escalating to supervisor.', 'system');
+                    endCall(false);
+                    return;
+                }
+                addMessage(msg, 'agent');
+
+                if (objNum === 16 || objNum === 17) {
+                    endCall(false);
+                    return;
+                }
+
+                const hasMoreLevels = (list.length > 1 && attempt < list.length && list[attempt] !== null);
+                setChoices([
+                    { label: '✅ Convinced, continue', style: 'btn-primary', action: () => sim.customerHasBill ? navigateBill() : askForBill() },
+                    ...(hasMoreLevels ? [{ label: '🔄 Next rebuttal', style: 'btn-outline', action: () => handleRebuttal(objNum, attempt + 1) }] : []),
+                    { label: '🚫 Customer hangs up', style: 'btn-danger', action: () => endCall(false) }
+                ]);
+            }, 500);
+        }
+
+        function showObjectionMenu() {
+            setChoices([
+                { label: '📋 Show all objections (1-17)', style: 'btn-outline', action: () => {
+                        addMessage('Select an objection to simulate:', 'system');
+                        const objBtns = [];
+                        for (let i = 1; i <= 17; i++) {
+                            objBtns.push({ label: `Objection #${i}`, style: 'btn-outline', action: () => triggerObjection(i) });
+                        }
+                        setChoices(objBtns);
+                    } },
+                { label: '✅ Continue without objection', style: 'btn-primary', action: () => startQC() }
+            ]);
+        }
+
+        // ==================== UTILITY FUNCTIONS ====================
+        function resetSim(silent = false) {
+            sim.step = 0;
+            sim.customerHasBill = null;
+            sim.rateClass = null;
+            sim.isResidential = null;
+            sim.hasGovAssistance = null;
+            sim.qcAnswers = [];
+            sim.currentObjection = null;
+            sim.rebuttalAttempts = 0;
+            sim.gatekeeperResolved = false;
+            chatWindow.innerHTML = '';
+            if (!silent) addMessage('🔄 Simulator reset. Press "New Call".', 'system');
+            updateProgress();
+            choicesContainer.innerHTML = '';
+        }
+
+        function flipCard(id) { document.getElementById(id).classList.toggle('flipped'); }
+
+        function checkQuiz(quizId, btn, isCorrect) {
+            const parent = document.getElementById(quizId);
+            parent.querySelectorAll('.quiz-option').forEach(b => { b.classList.remove('correct', 'wrong');
+                b.disabled = true; });
+            btn.classList.add(isCorrect ? 'correct' : 'wrong');
+            btn.textContent += isCorrect ? ' ✅' : ' ❌';
+            if (!isCorrect) {
+                const correctBtn = parent.querySelector('[onclick*="true"]');
+                if (correctBtn) correctBtn.classList.add('correct');
+            }
+        }
+
+        function toggleDark() { document.body.classList.toggle('dark'); }
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById(btn.dataset.tab).classList.add('active');
+            });
+        });
+
+        updateProgress();
+        addMessage('🎓 Welcome to the COMPLETE nTherm Interactive Sales Simulator.\n\n✅ Full 17 objections with exact rebuttals\n✅ 5-level bill rescue (Paper, Online, Pull, Utility, Callback)\n✅ Gatekeeper / Decision Maker flow\n✅ PA vs OH state toggle with rule changes\n✅ QC Quiz, Flashcards, Rate tables\n\nPress "New Call" to begin.', 'system');
+    </script>
+</body>
+</html>
